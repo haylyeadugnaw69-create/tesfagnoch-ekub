@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ተስፋኞቹ የቁብ አባላት | Amhara Bank Ekub</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts for crisp Ethiopic & Numeric typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --ab-navy: #0B2545;
+      --ab-royal: #134074;
+      --ab-blue: #1D5B9E;
+      --ab-gold: #D4AF37;
+      --ab-gold-light: #F3D97E;
+    }
+
+    body {
+      font-family: 'Noto Sans Ethiopic', 'Plus Jakarta Sans', sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .num-font {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Ethiopic', sans-serif;
+    }
+
+    /* Amhara Bank Hero Gradient & Subtle Ethiopian Pattern */
+    .ab-gradient {
+      background: linear-gradient(135deg, #071930 0%, #0B2545 45%, #134074 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ab-gradient::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(212, 175, 55, 0.14) 1px, transparent 1px);
+      background-size: 18px 18px;
+      pointer-events: none;
+    }
+
+    .gold-border {
+      border: 1px solid rgba(212, 175, 55, 0.45);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(to right, #F3D97E, #D4AF37, #F5E199);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .gold-btn {
+      background: linear-gradient(135deg, #D4AF37 0%, #B8901E 100%);
+      color: #071930;
+      font-weight: 700;
+      transition: all 0.2s ease;
+    }
+
+    .gold-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .gold-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Smooth Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #E2E8F0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94A3B8;
+      border-radius: 9999px;
+    }
+
+    /* Lottery Spin Animation */
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.5); }
+      50% { box-shadow: 0 0 28px 6px rgba(212, 175, 55, 0.8); }
+    }
+    .lottery-active {
+      animation: pulseGlow 0.9s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-12">
+
+  <!-- Toast Notification Container (Replaces alert) -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Offline/Online Bar (Telebirr-style Data / Offline indicator) -->
+  <div class="bg-[#071930] text-white text-xs py-2 px-4 border-b border-amber-500/20 sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 font-semibold text-amber-300">
+          <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+          አማራ ባንክ • Amhara Bank
+        </span>
+        <span class="hidden sm:inline text-slate-400">|</span>
+        <span id="cycle-badge" class="hidden sm:inline-block bg-amber-500/15 text-amber-300 px-2 py-0.5 rounded-full border border-amber-400/30">
+          ዙር 1 (42 አባላት)
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Offline / Online Simulation Toggle -->
+        <button onclick="toggleNetworkMode()" id="network-btn"
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition border cursor-pointer bg-emerald-500/15 text-emerald-300 border-emerald-400/40"
+          title="በዳታ እና ያለ ዳታ (Offline) ሁኔታ መቀየሪያ">
+          <span id="network-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="network-label">በዳታ (Online • ተመሳስሏል)</span>
+        </button>
+
+        <button onclick="syncPendingData()" id="sync-btn" class="hidden bg-amber-400 text-[#071930] font-bold px-2.5 py-1 rounded-full text-xs flex items-center gap-1 shadow">
+          <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+          <span>አሁን አመሳስል (<span id="pending-count">0</span>)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Header Banner -->
+  <header class="ab-gradient text-white shadow-xl border-b-4 border-[#D4AF37]">
+    <div class="max-w-5xl mx-auto px-4 py-6 sm:py-8 relative z-10">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+        <!-- Title & Judges -->
+        <div class="space-y-2">
+          <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-3 py-1 rounded-full border border-amber-400/30 text-xs text-amber-300">
+            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+            <span>ሳምንታዊ እቁብ • በየሳምንቱ እሁድ</span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight gold-gradient-text">
+            ተስፋኞቹ የቁብ አባላት
+          </h1>
+          <p class="text-slate-200 text-xs sm:text-sm max-w-xl">
+            ግልጽ፣ ታማኝ እና ዘመናዊ የቁብ አስተዳደር ሲስተም — በባንክ እና በካሽ ክፍያ መቆጣጠሪያ
+          </p>
+
+          <!-- Judges Pills -->
+          <div class="pt-2 flex flex-wrap gap-2">
+            <div class="bg-[#071930]/80 gold-border px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs">
+              <i data-lucide="gavel" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span class="text-amber-300 font-bold">መላክ</span>
+              <span class="text-slate-300">— ሰብሳቢ</span>
+            </div>
+            <div class="bg-[#071930]/80 gold-border px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs">
+              <i data-lucide="search-check" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span class="text-amber-300 font-bold">ሀይልዬ</span>
+              <span class="text-slate-300">— ቁጥጥር</span>
+            </div>
+            <div class="bg-[#071930]/80 gold-border px-3 py-1.5 rounded-lg flex items-center gap-2 text-xs">
+              <i data-lucide="file-signature" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span class="text-amber-300 font-bold">አረጋህኝ</span>
+              <span class="text-slate-300">— ፀሐፊ</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Amhara Bank Account Card -->
+        <div class="bg-[#071930]/90 backdrop-blur-md gold-border rounded-2xl p-4 sm:p-5 shadow-lg md:min-w-[300px]">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold text-amber-300 uppercase tracking-wider">የአማራ ባንክ አካውንት</span>
+            <span class="text-[11px] bg-amber-400/20 text-amber-300 px-2 py-0.5 rounded font-semibold">AMHARA BANK</span>
+          </div>
+          <div class="flex items-center justify-between gap-3 my-2 bg-white/5 px-3 py-2.5 rounded-xl border border-white/10">
+            <span id="account-number-text" class="num-font text-xl sm:text-2xl font-extrabold tracking-wider text-white">8800002893016</span>
+            <button onclick="copyAccountNumber()" class="gold-btn px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 shrink-0 cursor-pointer shadow">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>ቅዳ (Copy)</span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between text-xs text-slate-300 pt-1">
+            <span>ሙሉ ዕጣ፦ <strong id="header-full-amt" class="text-amber-300 num-font">5,000</strong> ብር</span>
+            <span>ግማሽ ዕጣ፦ <strong id="header-half-amt" class="text-amber-300 num-font">2,500</strong> ብር</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Role Switcher Tabs (Public, Member, Judges Admin) -->
+      <div class="mt-6 pt-4 border-t border-white/15">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span class="text-xs text-amber-200/90 font-medium">የአጠቃቀም ገጽ ይምረጡ (View Switcher)፦</span>
+          <div class="grid grid-cols-3 gap-1.5 bg-[#071930]/90 p-1.5 rounded-xl border border-amber-400/30 w-full sm:w-auto">
+            <button onclick="switchRole('public')" id="tab-public"
+              class="role-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="globe" class="w-4 h-4"></i>
+              <span>የውጭ ተመልካች</span>
+            </button>
+            <button onclick="switchRole('member')" id="tab-member"
+              class="role-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="user-check" class="w-4 h-4"></i>
+              <span>የአባል ገጽ</span>
+            </button>
+            <button onclick="switchRole('admin')" id="tab-admin"
+              class="role-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="shield" class="w-4 h-4"></i>
+              <span>የዳኞች መቆጣጠሪያ</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="max-w-5xl mx-auto w-full px-4 mt-6 flex-1 space-y-6">
+
+    <!-- Top Live Stats Bar (Always Visible across views) -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-start justify-between">
+        <div>
+          <p class="text-xs text-slate-500 font-medium">የተጣለ ጊዜ (ሳምንት)</p>
+          <p class="num-font text-2xl sm:text-3xl font-extrabold text-[#0B2545] mt-1">
+            <span id="stat-weeks-completed">30</span> <span class="text-sm font-semibold text-slate-500">ሳምንት</span>
+          </p>
+          <p class="text-[11px] text-emerald-600 font-medium mt-1">በየሳምንቱ እሁድ</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-blue-50 text-[#134074]">
+          <i data-lucide="calendar-check" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-amber-300/70 flex items-start justify-between">
+        <div>
+          <p class="text-xs text-slate-500 font-medium">ቀሪ ዕጣዎች</p>
+          <p class="num-font text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">
+            <span id="stat-remaining-draws">12</span> <span class="text-sm font-semibold text-slate-500">ዕጣ</span>
+          </p>
+          <p class="text-[11px] text-slate-500 mt-1">ከጠቅላላ <span id="stat-total-draws" class="num-font font-bold">42</span> ዕጣዎች</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-50 text-amber-600">
+          <i data-lucide="trophy" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-start justify-between">
+        <div>
+          <p class="text-xs text-slate-500 font-medium">ጠቅላላ የቁብ አባላት</p>
+          <p class="num-font text-2xl sm:text-3xl font-extrabold text-[#0B2545] mt-1">
+            <span id="stat-total-members">42</span> <span class="text-sm font-semibold text-slate-500">አባላት</span>
+          </p>
+          <p class="text-[11px] text-slate-500 mt-1">ሙሉ እና ግማሽ ዕጣ</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700">
+          <i data-lucide="users" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-start justify-between">
+        <div>
+          <p class="text-xs text-slate-500 font-medium">የዚህ እሁድ ገቢ</p>
+          <p class="num-font text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">
+            <span id="stat-weekly-collected">0</span> <span class="text-xs font-semibold">ብር</span>
+          </p>
+          <p class="text-[11px] text-slate-500 mt-1">
+            <span id="stat-paid-count" class="font-bold text-emerald-600 num-font">0</span>/<span id="stat-members-sub" class="num-font">42</span> ከፍለዋል
+          </p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-emerald-50 text-emerald-600">
+          <i data-lucide="wallet" class="w-5 h-5"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: PUBLIC / GUEST VIEW (የውጭ ተመልካች ገጽ)               -->
+    <!-- ========================================================= -->
+    <section id="view-public" class="space-y-6">
+      <!-- Progress & Transparency Card -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-xs font-bold text-[#134074] bg-blue-50 px-2.5 py-1 rounded-full">የውጭ ተመልካች መረጃ (Public Overview)</span>
+            <h2 class="text-xl font-bold text-[#0B2545] mt-2">የእቁቡ አጠቃላይ ጉዞ እና ግልጽነት</h2>
+          </div>
+          <span id="public-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            እቁቡ በሂደት ላይ ነው (ንቁ)
+          </span>
+        </div>
+
+        <!-- Visual Progress Bar -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 mb-5">
+          <div class="flex justify-between text-xs sm:text-sm font-bold mb-2">
+            <span class="text-[#0B2545]">የተጣለ፦ <span id="pub-prog-done" class="num-font">30</span> ሳምንት (<span id="pub-prog-pct" class="num-font">71%</span>)</span>
+            <span class="text-amber-600">ቀሪ፦ <span id="pub-prog-left" class="num-font">12</span> ዕጣ</span>
+          </div>
+          <div class="w-full bg-slate-200 rounded-full h-3.5 overflow-hidden">
+            <div id="pub-progress-bar" class="bg-gradient-to-r from-[#0B2545] via-[#134074] to-[#D4AF37] h-full rounded-full transition-all duration-500" style="width: 71.4%"></div>
+          </div>
+          <p class="text-xs text-slate-500 mt-2.5">
+            * የአባላት የግል ሂሳብ እና ስልክ ቁጥር ለደህንነት ሲባል ለውጭ ተመልካች አይታይም፤ ሆኖም የእቁቡ ዙር፣ የዳኞች አመራር እና የባንክ አካውንት በግልጽ ቀርቧል።
+          </p>
+        </div>
+
+        <!-- Share tiers & Rules -->
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="border border-slate-200 rounded-xl p-4 space-y-3">
+            <h3 class="font-bold text-[#0B2545] flex items-center gap-2">
+              <i data-lucide="layers" class="w-4 h-4 text-amber-600"></i>
+              <span>የዕጣ መደቦች እና ክፍያ</span>
+            </h3>
+            <div class="space-y-2 text-sm">
+              <div class="flex justify-between items-center p-2.5 bg-blue-50/60 rounded-lg border border-blue-100">
+                <span class="font-semibold text-[#0B2545]">ሙሉ ዕጣ (Full Share)</span>
+                <span class="num-font font-extrabold text-[#134074]"><span id="pub-full-amt">5,000</span> ብር / ሳምንት</span>
+              </div>
+              <div class="flex justify-between items-center p-2.5 bg-amber-50/60 rounded-lg border border-amber-100">
+                <span class="font-semibold text-[#0B2545]">ግማሽ ዕጣ (Half Share)</span>
+                <span class="num-font font-extrabold text-amber-700"><span id="pub-half-amt">2,500</span> ብር / ሳምንት</span>
+              </div>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              ክፍያ በየሳምንቱ <strong>እሁድ</strong> በአማራ ባንክ አካውንት (<span class="num-font font-bold">8800002893016</span>) ወይም በቀጥታ በካሽ ለዳኞች በመስጠት ይፈጸማል።
+            </p>
+          </div>
+
+          <div class="border border-slate-200 rounded-xl p-4 space-y-3">
+            <h3 class="font-bold text-[#0B2545] flex items-center gap-2">
+              <i data-lucide="award" class="w-4 h-4 text-amber-600"></i>
+              <span>የእቁቡ ዳኞች እና አመራር</span>
+            </h3>
+            <ul class="space-y-2 text-xs sm:text-sm text-slate-700">
+              <li class="flex items-center justify-between p-2 bg-slate-50 rounded-lg">
+                <span><strong>መላክ</strong> — ሰብሳቢ (Chairperson)</span>
+                <span class="text-emerald-600 font-semibold text-xs">✓ የተረጋገጠ</span>
+              </li>
+              <li class="flex items-center justify-between p-2 bg-slate-50 rounded-lg">
+                <span><strong>ሀይልዬ</strong> — ቁጥጥር (Controller)</span>
+                <span class="text-emerald-600 font-semibold text-xs">✓ የተረጋገጠ</span>
+              </li>
+              <li class="flex items-center justify-between p-2 bg-slate-50 rounded-lg">
+                <span><strong>አረጋህኝ</strong> — ፀሐፊ (Secretary)</span>
+                <span class="text-emerald-600 font-semibold text-xs">✓ የተረጋገጠ</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Future Cycle / Join Interest Banner -->
+        <div class="mt-5 bg-gradient-to-r from-[#0B2545] to-[#134074] text-white rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h4 class="font-bold text-amber-300 text-base">ቀጣዩን ዙር መቀላቀል ይፈልጋሉ?</h4>
+            <p class="text-xs sm:text-sm text-slate-200 mt-1">
+              ቀሪዎቹ <strong id="pub-banner-left" class="num-font text-amber-300">12</strong> ዕጣዎች ሲጠናቀቁ አዲስ ዙር ይጀመራል። ፍላጎትዎን አሁኑኑ ለዳኞች ያስመዝግቡ!
+            </p>
+          </div>
+          <button onclick="openJoinModal()" class="gold-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm shrink-0 cursor-pointer shadow">
+            ለቀጣይ ዙር ተመዝገብ
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Public Draw History (Anonymized / Winner Announcements) -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <h3 class="font-bold text-[#0B2545] mb-3 flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+          <span>የቅርብ ጊዜ የእሁድ ዕጣ ማብሰሪያዎች</span>
+        </h3>
+        <div id="public-winners-list" class="grid sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: MEMBER VIEW (የአባል ገጽ)                            -->
+    <!-- ========================================================= -->
+    <section id="view-member" class="hidden space-y-6">
+      <!-- Member Selector Card -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">የአባል የግል ገጽ (Member Portal)</span>
+            <h2 class="text-lg font-bold text-[#0B2545] mt-1.5">ስምዎን ይምረጡ እና ክፍያዎን ይከታተሉ</h2>
+          </div>
+          <div class="w-full sm:w-72">
+            <select id="member-selector" onchange="renderMemberPortal()"
+              class="w-full bg-slate-50 border border-slate-300 text-[#0B2545] font-bold text-sm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#134074]">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Selected Member Profile & Status -->
+        <div id="member-profile-card" class="mt-5 grid md:grid-cols-3 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Member Payment Submission (Bank or Cash) -->
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <h3 class="font-bold text-[#0B2545] text-base mb-1 flex items-center gap-2">
+            <i data-lucide="send" class="w-4 h-4 text-[#134074]"></i>
+            <span>የዚህ እሁድ ክፍያ ማሳወቂያ</span>
+          </h3>
+          <p class="text-xs text-slate-500 mb-4">በአማራ ባንክ ወይም በካሽ ከከፈሉ በኋላ እዚህ ያሳውቁ (ያለ ዳታም ይመዘገባል)</p>
+
+          <form onsubmit="submitMemberPayment(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">የክፍያ መንገድ ይምረጡ</label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="payMethod" value="bank" checked onchange="togglePayMethodInput()" class="peer sr-only">
+                  <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-[#134074] peer-checked:bg-blue-50/60 text-center transition">
+                    <div class="font-bold text-xs sm:text-sm text-[#0B2545]">🏦 አማራ ባንክ</div>
+                    <div class="text-[11px] text-slate-500 num-font">8800002893016</div>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="payMethod" value="cash" onchange="togglePayMethodInput()" class="peer sr-only">
+                  <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-50/60 text-center transition">
+                    <div class="font-bold text-xs sm:text-sm text-[#0B2545]">💵 በካሽ (Cash)</div>
+                    <div class="text-[11px] text-slate-500">እጅ በእጅ ለዳኞች</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div id="bank-ref-group">
+              <label class="block text-xs font-bold text-slate-700 mb-1">የባንክ ደረሰኝ / ትራንዛክሽን ቁጥር (FT / Ref No.)</label>
+              <input type="text" id="member-tx-ref" placeholder="ለምሳሌ: FT2634298123"
+                class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm num-font focus:outline-none focus:border-[#134074]">
+            </div>
+
+            <div id="cash-receiver-group" class="hidden">
+              <label class="block text-xs font-bold text-slate-700 mb-1">ካሹን የተቀበለው ዳኛ</label>
+              <select id="member-cash-judge" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white">
+                <option value="መላክ (ሰብሳቢ)">መላክ (ሰብሳቢ)</option>
+                <option value="ሀይልዬ (ቁጥጥር)">ሀይልዬ (ቁጥጥር)</option>
+                <option value="አረጋህኝ (ፀሐፊ)">አረጋህኝ (ፀሐፊ)</option>
+              </select>
+            </div>
+
+            <button type="submit" class="w-full gold-btn py-3 rounded-xl text-sm shadow cursor-pointer flex items-center justify-center gap-2">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span>ክፍያዬን መዝግብ / ላክ</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Member 30-Week Payment History Grid -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-[#0B2545] text-base">የሳምንታት ክፍያ መዝገብ</h3>
+            <span class="text-xs text-slate-500"><span id="mem-hist-count" class="num-font font-bold">30</span> ሳምንታት</span>
+          </div>
+          <div id="member-weeks-grid" class="grid grid-cols-6 sm:grid-cols-8 gap-1.5 max-h-64 overflow-y-auto pr-1">
+            <!-- Populated by JS -->
+          </div>
+          <div class="flex items-center gap-4 mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600">
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> ተከፍሏል</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> በመጠባበቅ ላይ</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-200 inline-block"></span> ያልተከፈለ</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: JUDGES ADMIN PANEL (የዳኞች መቆጣጠሪያ)                -->
+    <!-- ========================================================= -->
+    <section id="view-admin" class="hidden space-y-6">
+
+      <!-- Admin Quick Action Header (Draw Lottery + Cycle Expansion / Update) -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
+            የዳኞች መቆጣጠሪያ • መላክ፣ ሀይልዬ፣ አረጋህኝ
+          </span>
+          <h2 class="text-xl font-bold text-[#0B2545] mt-1.5">የክፍያ ማጽደቂያ፣ የዕጣ ማውጫ እና የዙር ማስተካከያ</h2>
+        </div>
+        <div class="flex flex-wrap gap-2.5">
+          <button onclick="openLotteryModal()" class="gold-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-2 shadow cursor-pointer">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>የእሁድ ዕጣ አውጣ</span>
+          </button>
+          <button onclick="openCycleUpdateModal()" class="bg-[#0B2545] hover:bg-[#134074] text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-2 shadow cursor-pointer transition">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-amber-400"></i>
+            <span>አዲስ ዙር ጀምር / ዕጣ ጨምር</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cycle Rollover Alert when remaining draws reach 0 -->
+      <div id="cycle-finished-banner" class="hidden bg-amber-50 border-2 border-amber-400 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <div class="p-2.5 bg-amber-400 text-[#071930] rounded-xl shrink-0">
+            <i data-lucide="party-popper" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-[#0B2545] text-base">የዚህ ዙር ዕጣዎች በሙሉ ተጠናቀዋል!</h3>
+            <p class="text-xs sm:text-sm text-slate-700 mt-0.5">
+              አሁን ቀጣዩን ዙር መጀመር፣ ተጨማሪ ዕጣዎችን መጨመር ወይም የብር መጠኑን ማስተካከል ይችላሉ።
+            </p>
+          </div>
+        </div>
+        <button onclick="openCycleUpdateModal()" class="gold-btn px-4 py-2.5 rounded-xl text-sm shrink-0 cursor-pointer shadow">
+          ቀጣይ ዙር አስጀምር →
+        </button>
+      </div>
+
+      <!-- Member Payment Ledger (42 Members - Bank & Cash Controls) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-[#0B2545] text-base">የ42ቱ አባላት የእሁድ ክፍያ መቆጣጠሪያ</h3>
+            <p class="text-xs text-slate-500">በባንክ ወይም በካሽ የተከፈለውን በአንድ ንክኪ ያጽድቁ</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Search -->
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+              <input type="text" id="admin-search" oninput="renderAdminTable()" placeholder="በስም ፈልግ..."
+                class="pl-9 pr-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#134074] w-44 sm:w-52">
+            </div>
+            <!-- Filter -->
+            <select id="admin-filter" onchange="renderAdminTable()"
+              class="text-xs sm:text-sm border border-slate-300 rounded-xl px-3 py-1.5 bg-white font-medium">
+              <option value="all">ሁሉም (42)</option>
+              <option value="unpaid">ያልከፈሉ</option>
+              <option value="pending">ማረጋገጫ የሚጠብቁ</option>
+              <option value="paid">የከፈሉ</option>
+              <option value="not_won">ዕጣ ያልደረሳቸው</option>
+            </select>
+            <!-- Add Single Member Button -->
+            <button onclick="openAddMemberModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1 cursor-pointer">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+              <span>አባል ጨምር</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <th class="py-3 px-4">#</th>
+                <th class="py-3 px-4">የአባል ስም</th>
+                <th class="py-3 px-4">የዕጣ መጠን</th>
+                <th class="py-3 px-4">የዚህ እሁድ ሁኔታ</th>
+                <th class="py-3 px-4">የዕጣ ታሪክ</th>
+                <th class="py-3 px-4 text-right">ክፍያ መዝግብ (ባንክ / ካሽ)</th>
+              </tr>
+            </thead>
+            <tbody id="admin-members-tbody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Shareable Amharic Reminder Generator Box -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-[#0B2545] flex items-center gap-2">
+            <i data-lucide="message-square-share" class="w-4 h-4 text-[#134074]"></i>
+            <span>ለአባላት የሚላክ ፈጣን ማስታወሻ (Telegram / SMS)</span>
+          </h3>
+          <button onclick="copyReminderMessage()" class="bg-[#0B2545] text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>መልዕክቱን ቅዳ</span>
+          </button>
+        </div>
+        <textarea id="reminder-message-box" rows="4" readonly
+          class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-700 leading-relaxed focus:outline-none"></textarea>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: DIGITAL LOTTERY WHEEL / DRAW (ዕጣ ማውጫ)            -->
+  <!-- ========================================================= -->
+  <div id="lottery-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border-2 border-[#D4AF37]">
+      <div class="ab-gradient p-5 text-white text-center relative">
+        <button onclick="closeModal('lottery-modal')" class="absolute right-4 top-4 text-white/70 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+        <span class="text-xs font-bold text-amber-300 uppercase tracking-wider">ተስፋኞቹ የቁብ አባላት</span>
+        <h3 class="text-xl font-extrabold mt-1">የእሁድ ዕጣ ማውጫ</h3>
+        <p class="text-xs text-slate-200 mt-1">ዕጣ ያልደረሳቸው አባላት ብቻ በግልጽ ይወዳደራሉ</p>
+      </div>
+
+      <div class="p-6 text-center space-y-5">
+        <!-- Spinning Name Display -->
+        <div id="lottery-drum" class="bg-slate-50 border-2 border-dashed border-[#134074] rounded-2xl py-8 px-4 transition-all">
+          <p class="text-xs text-slate-500 mb-1">ዕጣ የሚወጣለት አባል</p>
+          <div id="lottery-display-name" class="text-2xl sm:text-3xl font-extrabold text-[#0B2545]">
+            ዝግጁ ነው...
+          </div>
+          <p id="lottery-eligible-count" class="text-xs text-amber-700 font-semibold mt-2"></p>
+        </div>
+
+        <!-- Winner Announcement Box (Hidden until spun) -->
+        <div id="lottery-winner-card" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-left space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-emerald-700">🎉 እንኳን ደስ አለዎት!</span>
+            <button onclick="copyWinnerAnnouncement()" class="text-xs bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold cursor-pointer">
+              ማብሰሪያ ቅዳ
+            </button>
+          </div>
+          <p id="lottery-winner-summary" class="text-xs text-slate-700 leading-relaxed"></p>
+        </div>
+
+        <div class="flex gap-2.5">
+          <button id="spin-btn" onclick="startLotteryDraw()" class="w-full gold-btn py-3.5 rounded-xl text-sm font-extrabold shadow-md cursor-pointer flex items-center justify-center gap-2">
+            <i data-lucide="dices" class="w-5 h-5"></i>
+            <span>ዕጣውን አሁን አውጣ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: CYCLE EXPANSION & UPDATE (አዲስ ዙር / ዕጣ መጨመሪያ)   -->
+  <!-- ========================================================= -->
+  <div id="cycle-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200">
+      <div class="bg-[#0B2545] p-5 text-white flex items-center justify-between border-b-2 border-[#D4AF37]">
+        <div>
+          <h3 class="text-lg font-extrabold text-amber-300">አዲስ ዙር ጀምር / ዕጣ ጨምር</h3>
+          <p class="text-xs text-slate-300">12ቱ ዕጣዎች ሲያልቁ ወይም ተጨማሪ ዕጣ ሲጨመር እዚህ ያስተካክሉ</p>
+        </div>
+        <button onclick="closeModal('cycle-modal')" class="text-white/70 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <!-- Option A: Extend Current Cycle -->
+        <div class="border border-blue-200 bg-blue-50/50 rounded-2xl p-4 space-y-3">
+          <h4 class="font-bold text-[#0B2545] text-sm flex items-center gap-2">
+            <i data-lucide="plus-square" class="w-4 h-4 text-[#134074]"></i>
+            <span>1. ባለው ዙር ላይ ተጨማሪ ዕጣዎችን መጨመር</span>
+          </h4>
+          <p class="text-xs text-slate-600">አዲስ አባላት ሲገቡ ወይም ቀሪ ዕጣዎችን ማራዘም ሲፈልጉ ይጠቀሙ።</p>
+          <div class="flex items-center gap-2">
+            <input type="number" id="extend-draws-input" value="4" min="1" max="50"
+              class="w-24 border border-slate-300 rounded-xl px-3 py-2 text-sm num-font font-bold bg-white">
+            <span class="text-xs font-semibold text-slate-700">ተጨማሪ ዕጣዎች</span>
+            <button onclick="extendCurrentDraws()" class="ml-auto bg-[#134074] text-white text-xs font-bold px-3.5 py-2.5 rounded-xl cursor-pointer">
+              ዕጣ ጨምር
+            </button>
+          </div>
+        </div>
+
+        <!-- Option B: Update Share Prices (500 / 2500 or 5000 / 2500) -->
+        <div class="border border-slate-200 rounded-2xl p-4 space-y-3">
+          <h4 class="font-bold text-[#0B2545] text-sm flex items-center gap-2">
+            <i data-lucide="banknote" class="w-4 h-4 text-emerald-600"></i>
+            <span>2. የሙሉ እና ግማሽ ዕጣ የብር መጠን ማስተካከያ</span>
+          </h4>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">ሙሉ ዕጣ (ብር)</label>
+              <input type="number" id="setting-full-amt" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm num-font font-bold">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">ግማሽ ዕጣ (ብር)</label>
+              <input type="number" id="setting-half-amt" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm num-font font-bold">
+            </div>
+          </div>
+          <button onclick="saveShareAmounts()" class="w-full bg-slate-800 text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer">
+            የብር መጠኑን አዘምን
+          </button>
+        </div>
+
+        <!-- Option C: Start Brand New Cycle (Rollover after 12 draws finish) -->
+        <div class="border border-amber-300 bg-amber-50/60 rounded-2xl p-4 space-y-3">
+          <h4 class="font-bold text-[#0B2545] text-sm flex items-center gap-2">
+            <i data-lucide="rotate-cw" class="w-4 h-4 text-amber-600"></i>
+            <span>3. ሙሉ በሙሉ አዲስ ዙር መጀመር (New Cycle)</span>
+          </h4>
+          <p class="text-xs text-slate-600">
+            የቀድሞው ዙር ሲያልቅ የሁሉንም አባላት የዕጣ ታሪክ አድሶ አዲስ ዙር በአዲስ የሳምንት ቆጠራ ይጀምራል።
+          </p>
+          <div class="flex items-center gap-2">
+            <input type="number" id="new-cycle-draws" value="42" min="2" max="100"
+              class="w-24 border border-slate-300 rounded-xl px-3 py-2 text-sm num-font font-bold bg-white">
+            <span class="text-xs font-semibold text-slate-700">ጠቅላላ ዕጣዎች</span>
+            <button onclick="startFreshCycle()" class="ml-auto gold-btn text-xs px-3.5 py-2.5 rounded-xl cursor-pointer shadow">
+              አዲስ ዙር ጀምር
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: ADD NEW MEMBER (አዲስ አባል መጨመሪያ)                  -->
+  <!-- ========================================================= -->
+  <div id="add-member-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-[#0B2545] p-4 text-white flex items-center justify-between">
+        <h3 class="font-bold text-amber-300">አዲስ የቁብ አባል መዝግብ</h3>
+        <button onclick="closeModal('add-member-modal')" class="text-white/70 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleAddMember(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ሙሉ ስም</label>
+          <input type="text" id="new-member-name" required placeholder="ለምሳሌ: ዳዊት አበበ"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">የዕጣ አይነት</label>
+          <select id="new-member-share" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white">
+            <option value="full">ሙሉ ዕጣ (Full Share)</option>
+            <option value="half">ግማሽ ዕጣ (Half Share)</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full gold-btn py-3 rounded-xl text-sm cursor-pointer">
+          አባሉን መዝግብ
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 4: PUBLIC JOIN INTEREST (ለቀጣይ ዙር መመዝገቢያ)           -->
+  <!-- ========================================================= -->
+  <div id="join-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="bg-[#0B2545] p-4 text-white flex items-center justify-between">
+        <h3 class="font-bold text-amber-300">ለቀጣይ ዙር የመመዝገቢያ ቅጽ</h3>
+        <button onclick="closeModal('join-modal')" class="text-white/70 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handlePublicJoin(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ሙሉ ስምዎ</label>
+          <input type="text" id="join-name" required placeholder="ስም እና የአባት ስም"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ስልክ ቁጥር</label>
+          <input type="tel" id="join-phone" required placeholder="09..."
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm num-font">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">የሚፈልጉት ዕጣ</label>
+          <select id="join-share" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white">
+            <option value="full">ሙሉ ዕጣ</option>
+            <option value="half">ግማሽ ዕጣ</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full gold-btn py-3 rounded-xl text-sm cursor-pointer">
+          ጥያቄውን ለዳኞች ላክ
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // INITIAL DATA & OFFLINE-FIRST STATE MANAGEMENT (localStorage)
+    // =========================================================================
+    const STORAGE_KEY = 'tesfagnoch_ekub_v1';
+
+    const INITIAL_NAMES = [
+      "መላክ (ሰብሳቢ)", "ሀይልዬ (ቁጥጥር)", "አረጋህኝ (ፀሐፊ)",
+      "አበበ ከበደ", "ትዕግስት ታደሰ", "ዳዊት መኮንን", "ሰላም አለሙ", "ብርሃኑ ገብሬ",
+      "መቅደስ ኃይሉ", "ዮሐንስ ተስፋዬ", "ሄለን አስፋው", "ጌታቸው ደመቀ", "ፍሬህይወት ካሳ",
+      "ሳሙኤል ግርማ", "ቤተልሔም ወርቁ", "ታምራት ንጉሤ", "ህሊና በቀለ", "ኤርሚያስ ዘውዴ",
+      "ራሔል ጥላሁን", "ሙሉጌታ አየለ", "ሳራ መንግስቱ", "ክብሮም ሀጎስ", "ማርታ ሽፈራው",
+      "ፋሲል አድማሱ", "እየሩሳሌም ደሳለኝ", "ናትናኤል ፈለቀ", "ፅዮን ባዩ", "ወንድወሰን ጫኔ",
+      "ሊያ ገብረመድህን", "ቴዎድሮስ አሰፋ", "ሃና ሞላ", "ምንይችል ታምሩ", "ሰብለወንጌል ጌቱ",
+      "አሸናፊ በላይ", "መስከረም ዋለ", "ዘካርያስ ፍቅሬ", "እመቤት ሲሳይ", "ባንተአምላክ ሙሉ",
+      "ቅድስት ኃይለማርያም", "አንተነህ ድረስ", "የሺሀረግ ጌታነህ", "ደረጀ ተክሌ"
+    ];
+
+    function buildDefaultState() {
+      const members = INITIAL_NAMES.map((name, idx) => {
+        const isHalf = idx % 4 === 3; // Mix of Full and Half shares
+        const hasWon = idx < 30; // 30 weeks already drawn, 12 remaining!
+        const paidThisSunday = idx < 28; // 28 already paid this Sunday
+        return {
+          id: idx + 1,
+          name,
+          shareType: isHalf ? 'half' : 'full',
+          hasWon,
+          wonWeek: hasWon ? idx + 1 : null,
+          currentWeekStatus: paidThisSunday ? 'paid' : (idx === 28 || idx === 29 ? 'pending' : 'unpaid'),
+          paymentMethod: paidThisSunday ? (idx % 3 === 0 ? 'cash' : 'bank') : (idx === 28 ? 'bank' : null),
+          txRef: paidThisSunday && idx % 3 !== 0 ? `FT2634${1000 + idx}` : (idx === 28 ? 'FT26349981' : '')
+        };
+      });
+
+      return {
+        cycleNumber: 1,
+        weeksCompleted: 30,
+        remainingDraws: 12,
+        fullShareAmount: 5000, // Editable in settings (user mentioned 500/2500 or 5000/2500)
+        halfShareAmount: 2500,
+        isOnline: true,
+        pendingSyncCount: 0,
+        currentRole: 'public',
+        selectedMemberId: 4,
+        lastWinnerAnnouncement: '',
+        joinRequests: [],
+        members
+      };
+    }
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {
+        console.error('Failed to read local storage', e);
+      }
+      const initial = buildDefaultState();
+      saveState(initial);
+      return initial;
+    }
+
+    function saveState(stateToSave = appState) {
+      try {
+        if (!stateToSave.isOnline) {
+          stateToSave.pendingSyncCount = (stateToSave.pendingSyncCount || 0) + 1;
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
+        updateNetworkUI();
+      } catch (e) {
+        console.error('Failed to save state', e);
+      }
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATION HELPER (Never use alert/confirm)
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgMap = {
+        success: 'bg-[#0B2545] text-white border-amber-400',
+        warning: 'bg-amber-500 text-[#071930] border-amber-700',
+        info: 'bg-slate-800 text-white border-slate-600'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border-l-4 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 transition-all ${bgMap[type] || bgMap.success}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    // =========================================================================
+    // OFFLINE / ONLINE MODE (Telebirr-style Data / Offline indicator)
+    // =========================================================================
+    function toggleNetworkMode() {
+      appState.isOnline = !appState.isOnline;
+      if (appState.isOnline && appState.pendingSyncCount > 0) {
+        showToast(`ዳታ ተመልሷል! ${appState.pendingSyncCount} ያለ ዳታ የተመዘገቡ መረጃዎች ተመሳስለዋል።`, 'success');
+        appState.pendingSyncCount = 0;
+      } else if (!appState.isOnline) {
+        showToast('ያለ ዳታ (Offline) ሁኔታ በርቷል — ሁሉም መረጃዎች ስልክዎ ላይ ይቀመጣሉ።', 'warning');
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      updateNetworkUI();
+    }
+
+    function syncPendingData() {
+      appState.isOnline = true;
+      const synced = appState.pendingSyncCount;
+      appState.pendingSyncCount = 0;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      updateNetworkUI();
+      showToast(`${synced} መረጃዎች በተሳካ ሁኔታ ተመሳስለዋል!`, 'success');
+    }
+
+    function updateNetworkUI() {
+      const btn = document.getElementById('network-btn');
+      const dot = document.getElementById('network-dot');
+      const label = document.getElementById('network-label');
+      const syncBtn = document.getElementById('sync-btn');
+      const pendingSpan = document.getElementById('pending-count');
+
+      if (appState.isOnline) {
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition border cursor-pointer bg-emerald-500/15 text-emerald-300 border-emerald-400/40';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        label.textContent = 'በዳታ (Online • ተመሳስሏል)';
+        syncBtn.classList.add('hidden');
+      } else {
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition border cursor-pointer bg-amber-500/20 text-amber-300 border-amber-400/50';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.textContent = 'ያለ ዳታ (Offline Mode)';
+        if (appState.pendingSyncCount > 0) {
+          syncBtn.classList.remove('hidden');
+          pendingSpan.textContent = appState.pendingSyncCount;
+        } else {
+          syncBtn.classList.add('hidden');
+        }
+      }
+    }
+
+    // =========================================================================
+    // COPY ACCOUNT NUMBER & ROLE NAVIGATION
+    // =========================================================================
+    function copyAccountNumber() {
+      navigator.clipboard?.writeText('8800002893016');
+      showToast('የአማራ ባንክ አካውንት (8800002893016) ተቀድቷል!', 'success');
+    }
+
+    function switchRole(role) {
+      appState.currentRole = role;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+
+      ['public', 'member', 'admin'].forEach(r => {
+        const tab = document.getElementById(`tab-${r}`);
+        const view = document.getElementById(`view-${r}`);
+        if (r === role) {
+          tab.className = 'role-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer bg-[#D4AF37] text-[#071930] shadow';
+          view.classList.remove('hidden');
+        } else {
+          tab.className = 'role-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer text-slate-300 hover:text-white';
+          view.classList.add('hidden');
+        }
+      });
+
+      renderAll();
+    }
+
+    // =========================================================================
+    // GLOBAL RENDERING
+    // =========================================================================
+    function renderAll() {
+      // Header & Stats
+      document.getElementById('cycle-badge').textContent = `ዙር ${appState.cycleNumber} (${appState.members.length} አባላት)`;
+      document.getElementById('header-full-amt').textContent = appState.fullShareAmount.toLocaleString();
+      document.getElementById('header-half-amt').textContent = appState.halfShareAmount.toLocaleString();
+
+      const totalDraws = appState.weeksCompleted + appState.remainingDraws;
+      document.getElementById('stat-weeks-completed').textContent = appState.weeksCompleted;
+      document.getElementById('stat-remaining-draws').textContent = appState.remainingDraws;
+      document.getElementById('stat-total-draws').textContent = totalDraws;
+      document.getElementById('stat-total-members').textContent = appState.members.length;
+      document.getElementById('stat-members-sub').textContent = appState.members.length;
+
+      let weeklyCollected = 0;
+      let paidCount = 0;
+      appState.members.forEach(m => {
+        if (m.currentWeekStatus === 'paid') {
+          paidCount++;
+          weeklyCollected += m.shareType === 'full' ? appState.fullShareAmount : appState.halfShareAmount;
+        }
+      });
+      document.getElementById('stat-weekly-collected').textContent = weeklyCollected.toLocaleString();
+      document.getElementById('stat-paid-count').textContent = paidCount;
+
+      renderPublicView(totalDraws);
+      renderMemberSelector();
+      renderMemberPortal();
+      renderAdminTable();
+      updateReminderBox();
+
+      // Cycle finished alert
+      const finishedBanner = document.getElementById('cycle-finished-banner');
+      if (appState.remainingDraws === 0) {
+        finishedBanner.classList.remove('hidden');
+      } else {
+        finishedBanner.classList.add('hidden');
+      }
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // PUBLIC VIEW RENDERING
+    // =========================================================================
+    function renderPublicView(totalDraws) {
+      const pct = totalDraws > 0 ? Math.round((appState.weeksCompleted / totalDraws) * 100) : 100;
+      document.getElementById('pub-prog-done').textContent = appState.weeksCompleted;
+      document.getElementById('pub-prog-pct').textContent = `${pct}%`;
+      document.getElementById('pub-prog-left').textContent = appState.remainingDraws;
+      document.getElementById('pub-progress-bar').style.width = `${pct}%`;
+      document.getElementById('pub-full-amt').textContent = appState.fullShareAmount.toLocaleString();
+      document.getElementById('pub-half-amt').textContent = appState.halfShareAmount.toLocaleString();
+      document.getElementById('pub-banner-left').textContent = appState.remainingDraws;
+
+      const pill = document.getElementById('public-status-pill');
+      if (appState.remainingDraws === 0) {
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300';
+        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> ዙር ${appState.cycleNumber} ተጠናቋል (አዲስ ዙር በዝግጅት ላይ)`;
+      } else {
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> እቁቡ በሂደት ላይ ነው (ንቁ)`;
+      }
+
+      // Recent winners (last 6)
+      const winners = appState.members
+        .filter(m => m.hasWon)
+        .sort((a, b) => (b.wonWeek || 0) - (a.wonWeek || 0))
+        .slice(0, 6);
+
+      const listEl = document.getElementById('public-winners-list');
+      listEl.innerHTML = winners.map(w => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-bold text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded num-font">ሳምንት ${w.wonWeek}</span>
+            <p class="font-bold text-sm text-[#0B2545] mt-1">${w.name}</p>
+          </div>
+          <span class="text-xs font-semibold text-emerald-600">✓ ወጥቷል</span>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // MEMBER VIEW RENDERING & PAYMENT SUBMISSION
+    // =========================================================================
+    function renderMemberSelector() {
+      const sel = document.getElementById('member-selector');
+      const currentVal = appState.selectedMemberId;
+      sel.innerHTML = appState.members.map(m =>
+        `<option value="${m.id}" ${m.id === currentVal ? 'selected' : ''}>#${m.id} — ${m.name}</option>`
+      ).join('');
+    }
+
+    function renderMemberPortal() {
+      const sel = document.getElementById('member-selector');
+      const memberId = parseInt(sel.value || appState.selectedMemberId, 10);
+      appState.selectedMemberId = memberId;
+      const member = appState.members.find(m => m.id === memberId) || appState.members[0];
+      if (!member) return;
+
+      const amt = member.shareType === 'full' ? appState.fullShareAmount : appState.halfShareAmount;
+      const totalContributed = amt * (appState.weeksCompleted + (member.currentWeekStatus === 'paid' ? 1 : 0));
+
+      const statusBadge = member.currentWeekStatus === 'paid'
+        ? `<span class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full text-xs font-bold">✓ የዚህ እሁድ ተከፍሏል (${member.paymentMethod === 'cash' ? 'በካሽ' : 'በባንክ'})</span>`
+        : member.currentWeekStatus === 'pending'
+        ? `<span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full text-xs font-bold">⏳ በዳኞች ማረጋገጫ ላይ</span>`
+        : `<span class="bg-rose-100 text-rose-800 px-2.5 py-1 rounded-full text-xs font-bold">! የዚህ እሁድ አልተከፈለም</span>`;
+
+      document.getElementById('member-profile-card').innerHTML = `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-xs text-slate-500">የአባል መረጃ እና የዕጣ መደብ</p>
+          <p class="text-lg font-extrabold text-[#0B2545] mt-1">${member.name}</p>
+          <p class="text-xs font-bold text-[#134074] mt-1">
+            ${member.shareType === 'full' ? 'ሙሉ ዕጣ' : 'ግማሽ ዕጣ'} • <span class="num-font">${amt.toLocaleString()}</span> ብር / እሁድ
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-xs text-slate-500">የዚህ እሁድ ክፍያ ሁኔታ</p>
+          <div class="mt-2">${statusBadge}</div>
+          ${member.txRef ? `<p class="text-[11px] text-slate-500 mt-1.5 num-font">ማረጋገጫ: ${member.txRef}</p>` : ''}
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-xs text-slate-500">የዕጣ ሁኔታ እና ጠቅላላ መዋጮ</p>
+          <p class="text-sm font-extrabold mt-1 ${member.hasWon ? 'text-emerald-700' : 'text-amber-700'}">
+            ${member.hasWon ? `🏆 ዕጣ ደርሶታል (ሳምንት ${member.wonWeek})` : '🎲 ዕጣ በመጠባበቅ ላይ'}
+          </p>
+          <p class="text-xs text-slate-600 mt-1">ጠቅላላ የተጣለ፦ <strong class="num-font">${totalContributed.toLocaleString()}</strong> ብር</p>
+        </div>
+      `;
+
+      // Render Weeks Grid
+      const totalWeeks = appState.weeksCompleted + 1;
+      document.getElementById('mem-hist-count').textContent = totalWeeks;
+      let gridHtml = '';
+      for (let w = 1; w <= totalWeeks; w++) {
+        let cellClass = 'bg-emerald-500 text-white';
+        if (w === totalWeeks) {
+          if (member.currentWeekStatus === 'paid') cellClass = 'bg-emerald-500 text-white';
+          else if (member.currentWeekStatus === 'pending') cellClass = 'bg-amber-400 text-[#071930]';
+          else cellClass = 'bg-slate-200 text-slate-600';
+        }
+        gridHtml += `<div class="h-8 rounded-lg flex items-center justify-center text-xs font-bold num-font ${cellClass}" title="ሳምንት ${w}">${w}</div>`;
+      }
+      document.getElementById('member-weeks-grid').innerHTML = gridHtml;
+    }
+
+    function togglePayMethodInput() {
+      const method = document.querySelector('input[name="payMethod"]:checked').value;
+      document.getElementById('bank-ref-group').classList.toggle('hidden', method !== 'bank');
+      document.getElementById('cash-receiver-group').classList.toggle('hidden', method !== 'cash');
+    }
+
+    function submitMemberPayment(e) {
+      e.preventDefault();
+      const member = appState.members.find(m => m.id === appState.selectedMemberId);
+      if (!member) return;
+
+      const method = document.querySelector('input[name="payMethod"]:checked').value;
+      if (method === 'bank') {
+        const ref = document.getElementById('member-tx-ref').value.trim();
+        if (!ref) {
+          showToast('እባክዎ የአማራ ባንክ የትራንዛክሽን ቁጥር ያስገቡ!', 'warning');
+          return;
+        }
+        member.txRef = ref;
+      } else {
+        const judge = document.getElementById('member-cash-judge').value;
+        member.txRef = `ካሽ ለ ${judge}`;
+      }
+
+      member.paymentMethod = method;
+      member.currentWeekStatus = 'pending';
+      saveState();
+      renderAll();
+      document.getElementById('member-tx-ref').value = '';
+      showToast('የክፍያ ማሳወቂያዎ ለዳኞች (መላክ፣ ሀይልዬ፣ አረጋህኝ) ተልኳል!', 'success');
+    }
+
+    // =========================================================================
+    // JUDGES ADMIN TABLE & PAYMENT APPROVALS (Bank & Cash)
+    // =========================================================================
+    function renderAdminTable() {
+      const search = (document.getElementById('admin-search').value || '').toLowerCase();
+      const filter = document.getElementById('admin-filter').value;
+
+      const filtered = appState.members.filter(m => {
+        const matchName = m.name.toLowerCase().includes(search);
+        if (!matchName) return false;
+        if (filter === 'unpaid') return m.currentWeekStatus === 'unpaid';
+        if (filter === 'pending') return m.currentWeekStatus === 'pending';
+        if (filter === 'paid') return m.currentWeekStatus === 'paid';
+        if (filter === 'not_won') return !m.hasWon;
+        return true;
+      });
+
+      const tbody = document.getElementById('admin-members-tbody');
+      tbody.innerHTML = filtered.map(m => {
+        const amt = m.shareType === 'full' ? appState.fullShareAmount : appState.halfShareAmount;
+
+        let statusHtml = '';
+        if (m.currentWeekStatus === 'paid') {
+          statusHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            ✓ ተከፍሏል (${m.paymentMethod === 'cash' ? 'ካሽ' : 'ባንክ'})
+          </span>`;
+        } else if (m.currentWeekStatus === 'pending') {
+          statusHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">
+            ⏳ ማረጋገጫ (${m.txRef || ''})
+          </span>`;
+        } else {
+          statusHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700">
+            ያልተከፈለ
+          </span>`;
+        }
+
+        const wonHtml = m.hasWon
+          ? `<span class="text-xs font-semibold text-slate-500">ወጥቷል (ሳምንት ${m.wonWeek})</span>`
+          : `<span class="text-xs font-bold text-[#134074] bg-blue-50 px-2 py-0.5 rounded">ቀሪ ዕጣ</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4 num-font text-xs font-bold text-slate-500">${m.id}</td>
+            <td class="py-3 px-4 font-bold text-[#0B2545]">${m.name}</td>
+            <td class="py-3 px-4 text-xs">
+              <span class="font-bold ${m.shareType === 'full' ? 'text-[#134074]' : 'text-amber-700'}">
+                ${m.shareType === 'full' ? 'ሙሉ' : 'ግማሽ'}
+              </span>
+              <span class="num-font text-slate-500">(${amt.toLocaleString()})</span>
+            </td>
+            <td class="py-3 px-4">${statusHtml}</td>
+            <td class="py-3 px-4">${wonHtml}</td>
+            <td class="py-3 px-4 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="recordJudgePayment(${m.id}, 'bank')" title="በአማራ ባንክ ተከፍሏል"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${m.currentWeekStatus === 'paid' && m.paymentMethod === 'bank' ? 'bg-[#134074] text-white' : 'bg-blue-50 text-[#134074] hover:bg-blue-100'}">
+                  🏦 ባንክ
+                </button>
+                <button onclick="recordJudgePayment(${m.id}, 'cash')" title="በካሽ ተከፍሏል"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${m.currentWeekStatus === 'paid' && m.paymentMethod === 'cash' ? 'bg-amber-500 text-[#071930]' : 'bg-amber-50 text-amber-800 hover:bg-amber-100'}">
+                  💵 ካሽ
+                </button>
+                ${m.currentWeekStatus !== 'unpaid' ? `
+                  <button onclick="resetMemberPayment(${m.id})" title="ሰርዝ" class="p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function recordJudgePayment(memberId, method) {
+      const m = appState.members.find(x => x.id === memberId);
+      if (!m) return;
+      m.currentWeekStatus = 'paid';
+      m.paymentMethod = method;
+      if (!m.txRef) {
+        m.txRef = method === 'bank' ? 'በዳኞች የተረጋገጠ (ባንክ)' : 'በካሽ የተቀበለ';
+      }
+      saveState();
+      renderAll();
+      showToast(`${m.name} — ክፍያ (${method === 'bank' ? 'በአማራ ባንክ' : 'በካሽ'}) ተመዝግቧል!`, 'success');
+    }
+
+    function resetMemberPayment(memberId) {
+      const m = appState.members.find(x => x.id === memberId);
+      if (!m) return;
+      m.currentWeekStatus = 'unpaid';
+      m.paymentMethod = null;
+      m.txRef = '';
+      saveState();
+      renderAll();
+    }
+
+    // =========================================================================
+    // INTERACTIVE LOTTERY DRAW (የእሁድ ዕጣ ማውጫ)
+    // =========================================================================
+    function openLotteryModal() {
+      const eligible = appState.members.filter(m => !m.hasWon);
+      document.getElementById('lottery-display-name').textContent = eligible.length > 0 ? 'ዝግጁ ነው...' : 'ሁሉም አባላት ወጥተዋል!';
+      document.getElementById('lottery-eligible-count').textContent = `በዕጣው የሚሳተፉ ቀሪ አባላት፦ ${eligible.length} (ቀሪ ዕጣ: ${appState.remainingDraws})`;
+      document.getElementById('lottery-winner-card').classList.add('hidden');
+      document.getElementById('spin-btn').disabled = eligible.length === 0 || appState.remainingDraws === 0;
+      document.getElementById('lottery-modal').classList.remove('hidden');
+    }
+
+    function startLotteryDraw() {
+      const eligible = appState.members.filter(m => !m.hasWon);
+      if (eligible.length === 0 || appState.remainingDraws === 0) {
+        showToast('ቀሪ ዕጣ የለም! አዲስ ዙር ወይም ተጨማሪ ዕጣ ይጨምሩ።', 'warning');
+        return;
+      }
+
+      const spinBtn = document.getElementById('spin-btn');
+      const drum = document.getElementById('lottery-drum');
+      const display = document.getElementById('lottery-display-name');
+
+      spinBtn.disabled = true;
+      drum.classList.add('lottery-active');
+
+      let ticks = 0;
+      const interval = setInterval(() => {
+        const rand = eligible[Math.floor(Math.random() * eligible.length)];
+        display.textContent = rand.name;
+        ticks++;
+        if (ticks >= 24) {
+          clearInterval(interval);
+          drum.classList.remove('lottery-active');
+
+          // Pick final winner
+          const winner = eligible[Math.floor(Math.random() * eligible.length)];
+          appState.weeksCompleted += 1;
+          appState.remainingDraws = Math.max(0, appState.remainingDraws - 1);
+
+          winner.hasWon = true;
+          winner.wonWeek = appState.weeksCompleted;
+
+          // Reset weekly payment statuses for the next Sunday cycle
+          appState.members.forEach(m => {
+            m.currentWeekStatus = 'unpaid';
+            m.paymentMethod = null;
+            m.txRef = '';
+          });
+
+          const announcement = `🎉 እንኳን ደስ አለዎት! የ«ተስፋኞቹ የቁብ አባላት» የሳምንት ${appState.weeksCompleted} እሁድ ዕጣ ወጥቶ «${winner.name}» አሸናፊ ሆነዋል። (${appState.weeksCompleted} ሳምንት ተጥሏል • ${appState.remainingDraws} ዕጣ ይቀራል) — የቁብ ዳኞች: መላክ፣ ሀይልዬ፣ አረጋህኝ`;
+          appState.lastWinnerAnnouncement = announcement;
+
+          display.textContent = `🏆 ${winner.name}`;
+          document.getElementById('lottery-winner-summary').textContent = announcement;
+          document.getElementById('lottery-winner-card').classList.remove('hidden');
+          spinBtn.disabled = false;
+
+          saveState();
+          renderAll();
+          showToast(`ዕጣው ወጥቷል! አሸናፊ፦ ${winner.name}`, 'success');
+        }
+      }, 85);
+    }
+
+    function copyWinnerAnnouncement() {
+      if (appState.lastWinnerAnnouncement) {
+        navigator.clipboard?.writeText(appState.lastWinnerAnnouncement);
+        showToast('የአሸናፊው ማብሰሪያ መልዕክት ተቀድቷል!', 'success');
+      }
+    }
+
+    // =========================================================================
+    // CYCLE EXPANSION & ROLLOVER SYSTEM (አዲስ ዙር / ተጨማሪ ዕጣ መጨመሪያ)
+    // =========================================================================
+    function openCycleUpdateModal() {
+      document.getElementById('setting-full-amt').value = appState.fullShareAmount;
+      document.getElementById('setting-half-amt').value = appState.halfShareAmount;
+      document.getElementById('cycle-modal').classList.remove('hidden');
+    }
+
+    function extendCurrentDraws() {
+      const add = parseInt(document.getElementById('extend-draws-input').value, 10);
+      if (!add || add < 1) return;
+      appState.remainingDraws += add;
+      saveState();
+      renderAll();
+      closeModal('cycle-modal');
+      showToast(`${add} ተጨማሪ ዕጣዎች ተጨምረዋል! (ቀሪ ዕጣ፦ ${appState.remainingDraws})`, 'success');
+    }
+
+    function saveShareAmounts() {
+      const full = parseInt(document.getElementById('setting-full-amt').value, 10);
+      const half = parseInt(document.getElementById('setting-half-amt').value, 10);
+      if (full > 0 && half > 0) {
+        appState.fullShareAmount = full;
+        appState.halfShareAmount = half;
+        saveState();
+        renderAll();
+        closeModal('cycle-modal');
+        showToast(`የዕጣ ብር መጠን ተስተካክሏል (ሙሉ: ${full.toLocaleString()} / ግማሽ: ${half.toLocaleString()})`, 'success');
+      }
+    }
+
+    function startFreshCycle() {
+      const totalNewDraws = parseInt(document.getElementById('new-cycle-draws').value, 10) || appState.members.length;
+      appState.cycleNumber += 1;
+      appState.weeksCompleted = 0;
+      appState.remainingDraws = totalNewDraws;
+      appState.members.forEach(m => {
+        m.hasWon = false;
+        m.wonWeek = null;
+        m.currentWeekStatus = 'unpaid';
+        m.paymentMethod = null;
+        m.txRef = '';
+      });
+      saveState();
+      renderAll();
+      closeModal('cycle-modal');
+      showToast(`ዙር ${appState.cycleNumber} በ ${totalNewDraws} አዲስ ዕጣዎች ተጀምሯል!`, 'success');
+    }
+
+    // =========================================================================
+    // ADD MEMBER & PUBLIC JOIN HANDLERS
+    // =========================================================================
+    function openAddMemberModal() {
+      document.getElementById('add-member-modal').classList.remove('hidden');
+    }
+
+    function handleAddMember(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-member-name').value.trim();
+      const shareType = document.getElementById('new-member-share').value;
+      if (!name) return;
+
+      const nextId = appState.members.length + 1;
+      appState.members.push({
+        id: nextId,
+        name,
+        shareType,
+        hasWon: false,
+        wonWeek: null,
+        currentWeekStatus: 'unpaid',
+        paymentMethod: null,
+        txRef: ''
+      });
+      appState.remainingDraws += 1;
+      saveState();
+      renderAll();
+      document.getElementById('new-member-name').value = '';
+      closeModal('add-member-modal');
+      showToast(`${name} ወደ እቁቡ ተጨምረዋል (+1 ዕጣ ተጨምሯል)!`, 'success');
+    }
+
+    function openJoinModal() {
+      document.getElementById('join-modal').classList.remove('hidden');
+    }
+
+    function handlePublicJoin(e) {
+      e.preventDefault();
+      const name = document.getElementById('join-name').value.trim();
+      const phone = document.getElementById('join-phone').value.trim();
+      const share = document.getElementById('join-share').value;
+      appState.joinRequests.push({ name, phone, share, date: new Date().toLocaleDateString() });
+      saveState();
+      document.getElementById('join-name').value = '';
+      document.getElementById('join-phone').value = '';
+      closeModal('join-modal');
+      showToast(`እናመሰግናለን ${name}! የመመዝገቢያ ጥያቄዎ ለዳኞች (መላክ፣ ሀይልዬ፣ አረጋህኝ) ተልኳል።`, 'success');
+    }
+
+    // =========================================================================
+    // SHAREABLE REMINDER MESSAGE BOX
+    // =========================================================================
+    function updateReminderBox() {
+      const msg = `ሰላም ውድ የተስፋኞቹ የቁብ አባላት፣\nየዛሬው እሁድ ሳምንታዊ የቁብ ክፍያ ቀን መሆኑን እናሳስባለን። እስካሁን ${appState.weeksCompleted} ሳምንት ተጥሎ ${appState.remainingDraws} ዕጣ ይቀራል።\n• ባንክ፦ አማራ ባንክ (8800002893016)\n• ሙሉ ዕጣ፦ ${appState.fullShareAmount.toLocaleString()} ብር | ግማሽ ዕጣ፦ ${appState.halfShareAmount.toLocaleString()} ብር (በባንክ ወይም በካሽ)\nየቁብ ዳኞች፦ መላክ (ሰብሳቢ) • ሀይልዬ (ቁጥጥር) • አረጋህኝ (ፀሐፊ)`;
+      document.getElementById('reminder-message-box').value = msg;
+    }
+
+    function copyReminderMessage() {
+      const text = document.getElementById('reminder-message-box').value;
+      navigator.clipboard?.writeText(text);
+      showToast('የእሁድ የክፍያ ማስታወሻ መልዕክት ተቀድቷል!', 'success');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      updateNetworkUI();
+      switchRole(appState.currentRole || 'public');
+    });
+  </script>
+</body>
+</html>
